@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>popshop.com - Cửa Hàng Túi Mù Blox Fruit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* Clean light-mode design tokens */
+        html, body {
+            background-color: #f4f6fb;
+            color: #111827;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        #app {
+            background-color: #f4f6fb;
+            color: #111827;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        .surface-card {
+            background-color: #ffffff;
+            color: #111827;
+            border: 1px solid #e5e7eb;
+            border-radius: 1rem;
+        }
+
+        /* Deterministic overlay visibility: strictly closed on load */
+        .ui-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(17, 24, 39, 0.55);
+            backdrop-filter: blur(4px);
+        }
+
+        .ui-overlay.is-closed {
+            display: none;
+            visibility: hidden;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .ui-overlay.is-open {
+            display: flex;
+            visibility: visible;
+            pointer-events: auto;
+            opacity: 1;
+        }
+
+        #menu-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: none;
+            background: rgba(17, 24, 39, 0.45);
+        }
+
+        #menu-backdrop.is-closed {
+            display: none;
+            visibility: hidden;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        #menu-backdrop.is-open {
+            display: block;
+            visibility: visible;
+            pointer-events: auto;
+            opacity: 1;
+        }
+
+        #side-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: min(84vw, 320px);
+            z-index: 50;
+            background: #ffffff;
+            color: #111827;
+            transform: translateX(-100%);
+            transition: transform 0.2s ease;
+            pointer-events: none;
+        }
+
+        #side-menu.is-open {
+            transform: translateX(0);
+            pointer-events: auto;
+        }
+
+        @keyframes popReveal {
+            from { opacity: 0; transform: translateY(6px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-pop {
+            animation: popReveal 0.16s ease-out;
+        }
+
+        /* Keep primary storefront sections visible without trapping overlays open */
+        #blind-bags-section,
+        #purchase-list-section {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
+
+        #bag-grid {
+            display: grid !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Sticky Header -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button
+                        type="button"
+                        id="btn-menu"
+                        aria-label="Mở menu điều hướng"
+                        aria-expanded="false"
+                        class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 transition shrink-0"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <a href="#top" class="flex items-center gap-2 min-w-0">
+                        <span class="w-8 h-8 rounded-xl bg-blue-600 text-white font-black text-sm flex items-center justify-center shrink-0">P</span>
+                        <div class="truncate">
+                            <span class="font-black text-slate-900 text-base sm:text-lg tracking-tight">popshop.com</span>
+                            <span class="hidden sm:inline-block ml-2 text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Túi Mù Blox Fruit</span>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                        <span id="header-user-badge" class="font-bold text-slate-700">Khách</span>
+                        <span class="text-slate-300">|</span>
+                        <span id="header-balance" class="font-extrabold text-blue-600">0đ</span>
+                    </div>
+                    <button
+                        type="button"
+                        id="btn-quick-topup"
+                        class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-bold transition"
+                    >
+                        Nạp Thẻ POP
+                    </button>
+                    <button
+                        type="button"
+                        id="btn-quick-auth"
+                        class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition shadow-sm"
+                    >
+                        Đăng nhập
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Menu Backdrop & Slide-out Drawer -->
+        <div id="menu-backdrop" class="is-closed" style="display:none;" aria-hidden="true"></div>
+
+        <aside id="side-menu" class="border-r border-slate-200 shadow-2xl flex flex-col p-5 gap-4" aria-hidden="true">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <div class="text-base font-black text-slate-900">popshop.com</div>
+                    <div id="menu-user-subtitle" class="text-xs text-slate-500">Chưa đăng nhập</div>
+                </div>
+                <button
+                    type="button"
+                    id="btn-close-menu"
+                    class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                >
+                    Đóng
+                </button>
+            </div>
+
+            <div class="rounded-xl bg-blue-50/70 border border-blue-100 p-3.5">
+                <div class="text-[11px] uppercase tracking-wider text-blue-700 font-bold">Số dư hiện tại</div>
+                <div id="menu-balance-text" class="text-xl font-black text-blue-700 mt-0.5">0đ</div>
+            </div>
+
+            <nav class="flex flex-col gap-2 text-sm font-semibold">
+                <button type="button" id="menu-btn-auth" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition">
+                    Đăng nhập / Đăng ký
+                </button>
+                <button type="button" id="menu-btn-topup" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                    Nạp Thẻ POP (1 lần)
+                </button>
+                <button type="button" id="menu-btn-orders" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                    Bảng danh sách mua
+                </button>
+                <button type="button" id="menu-btn-history" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                    Lịch sử mua của tôi
+                </button>
+                <button type="button" id="menu-btn-admin" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold transition">
+                    Quản trị Admin (Kho &amp; Đơn)
+                </button>
+                <button type="button" id="menu-btn-logout" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition">
+                    Đăng xuất
+                </button>
+            </nav>
+
+            <div class="mt-auto pt-3 border-t border-slate-100 text-[11px] text-slate-400">
+                <div id="self-check-status">UI sẵn sàng • Tự kiểm tra OK</div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main id="top" class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+            <!-- Hero Banner -->
+            <section class="surface-card p-6 sm:p-8 shadow-sm">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                    <div class="space-y-2.5 max-w-2xl">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100">
+                            Kho 10 Túi Mù Blox Fruit
+                        </span>
+                        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                            Mở Túi Mù Blox Fruit Nhanh &amp; Minh Bạch
+                        </h1>
+                        <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                            Nạp Thẻ POP mệnh giá 20.000đ hoặc 50.000đ qua hệ thống kiểm duyệt tự động một lần duy nhất, sau đó chọn túi mù bất kỳ để nhận tài khoản ngay lập tức.
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3 shrink-0 lg:w-56">
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                            <div class="text-[11px] font-bold text-slate-500 uppercase">Túi còn lại</div>
+                            <div id="bags-remaining-count" class="text-xl font-black text-blue-600">3</div>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                            <div class="text-[11px] font-bold text-slate-500 uppercase">Trạng thái kho</div>
+                            <div class="text-xl font-black text-slate-900">10 Túi Mù</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 10 Blind Bags Grid -->
+            <section id="blind-bags-section" aria-labelledby="bags-heading" class="surface-card p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 id="bags-heading" class="text-xl font-black text-slate-900">Danh Sách 10 Túi Mù 19K</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Túi mù 19K #1–#3 mở bán; Túi #4–#10 đang ở trạng thái Chưa có.</p>
+                    </div>
+                </div>
+                <div id="bag-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+            </section>
+
+            <!-- Purchase List Table (7 Columns) -->
+            <section id="purchase-list-section" aria-labelledby="orders-heading" class="surface-card p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div>
+                        <h2 id="orders-heading" class="text-xl font-black text-slate-900">Bảng Danh Sách Mua</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Ghi nhận trực tiếp theo thời gian thực (DD/MM/YYYY HH:mm:ss).</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="filter-orders-all" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">
+                            Tất cả
+                        </button>
+                        <button type="button" id="filter-orders-mine" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">
+                            Của tôi
+                        </button>
+                        <input
+                            type="search"
+                            id="orders-search"
+                            placeholder="Tìm tài khoản, túi #..."
+                            class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 bg-white w-44 sm:w-56"
+                        >
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-600">
+                            <tr>
+                                <th class="py-3 px-3 font-bold">STT</th>
+                                <th class="py-3 px-3 font-bold">Tên tài khoản</th>
+                                <th class="py-3 px-3 font-bold">Túi mù</th>
+                                <th class="py-3 px-3 font-bold">Giá</th>
+                                <th class="py-3 px-3 font-bold">Thời gian</th>
+                                <th class="py-3 px-3 font-bold">Trạng thái</th>
+                                <th class="py-3 px-3 font-bold text-right">Tài khoản nhận</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-8 text-center text-xs text-slate-500">
+            popshop.com • Hệ thống túi mù Blox Fruit • Lưu trữ cục bộ ổn định
+        </footer>
+    </div>
+
+    <!-- Modal: Auth (Strictly separated Login & Register, closed by default) -->
+    <div id="modal-auth" class="ui-overlay is-closed" style="display:none;" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="surface-card modal-pop w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 id="auth-modal-title" class="text-lg font-black text-slate-900">Đăng nhập tài khoản</h2>
+                <button type="button" data-close-overlay="modal-auth" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">✕</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+                <button type="button" id="tab-login" class="py-2 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-sm">Đăng nhập</button>
+                <button type="button" id="tab-register" class="py-2 rounded-lg text-xs font-extrabold text-slate-600">Đăng ký</button>
+            </div>
+
+            <form id="auth-login-form" class="space-y-3">
+                <div>
+                    <label for="login-username" class="block text-xs font-bold text-slate-700 mb-1">Tên tài khoản</label>
+                    <input type="text" id="login-username" required autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white" placeholder="Nhập tên tài khoản đã tạo">
+                </div>
+                <div>
+                    <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
+                    <input type="password" id="login-password" required autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white" placeholder="Nhập mật khẩu">
+                </div>
+                <div id="login-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm transition">Đăng nhập ngay</button>
+            </form>
+
+            <form id="auth-register-form" class="hidden space-y-3">
+                <div>
+                    <label for="register-username" class="block text-xs font-bold text-slate-700 mb-1">Tên tài khoản mới</label>
+                    <input type="text" id="register-username" required autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white" placeholder="Tạo tên tài khoản mới">
+                </div>
+                <div>
+                    <label for="register-password" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu mới</label>
+                    <input type="password" id="register-password" required autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white" placeholder="Tối thiểu 4 ký tự">
+                </div>
+                <div id="register-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm transition">Tạo tài khoản</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Bag Purchase -->
+    <div id="modal-bag" class="ui-overlay is-closed" style="display:none;" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="surface-card modal-pop w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 id="bag-modal-title" class="text-lg font-black text-slate-900">Túi mù #1</h2>
+                <button type="button" data-close-overlay="modal-bag" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">✕</button>
+            </div>
+            <p class="text-sm text-slate-600">
+                Sau khi thanh toán, hệ thống tự giao tài khoản và ghi vào bảng danh sách mua.
+            </p>
+            <div id="bag-modal-status" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs font-semibold text-slate-700"></div>
+            <div id="bag-modal-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-bold text-rose-700"></div>
+            <div class="flex gap-2">
+                <button type="button" id="btn-confirm-buy-bag" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-extrabold text-sm transition">
+                    Mua ngay
+                </button>
+                <button type="button" data-close-overlay="modal-bag" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+                    Hủy
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Top-up Thẻ POP -->
+    <div id="modal-topup" class="ui-overlay is-closed" style="display:none;" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="surface-card modal-pop w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-slate-900">Nạp Thẻ POP</h2>
+                <button type="button" data-close-overlay="modal-topup" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">✕</button>
+            </div>
+            <form id="topup-form" class="space-y-3">
+                <div>
+                    <label for="topup-amount" class="block text-xs font-bold text-slate-700 mb-1">Mệnh giá</label>
+                    <select id="topup-amount" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white">
+                        <option value="20000">20.000đ</option>
+                        <option value="50000">50.000đ</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="topup-seri" class="block text-xs font-bold text-slate-700 mb-1">Số Seri</label>
+                    <input type="text" id="topup-seri" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white" placeholder="VD: 108383837309">
+                </div>
+                <div>
+                    <label for="topup-pin" class="block text-xs font-bold text-slate-700 mb-1">Mã thẻ</label>
+                    <input type="text" id="topup-pin" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white" placeholder="VD: 291720272680">
+                </div>
+                <div id="topup-feedback" class="hidden rounded-xl px-3 py-2 text-xs font-bold"></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm transition">
+                    Xác nhận nạp thẻ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: User History -->
+    <div id="modal-history" class="ui-overlay is-closed" style="display:none;" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="surface-card modal-pop w-full max-w-2xl p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-slate-900">Lịch sử mua hàng của tôi</h2>
+                <button type="button" data-close-overlay="modal-history" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">✕</button>
+            </div>
+            <div id="history-content" class="space-y-2 text-sm text-slate-700"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Admin Panel -->
+    <div id="modal-admin" class="ui-overlay is-closed" style="display:none;" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="surface-card modal-pop w-full max-w-4xl p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-slate-900">Quản trị Admin — Kiểm kê kho &amp; Đơn hàng</h2>
+                <button type="button" data-close-overlay="modal-admin" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">✕</button>
+            </div>
+            <div id="admin-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+            <div id="admin-table-wrap" class="overflow-x-auto"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Account Reveal -->
+    <div id="modal-account-view" class="ui-overlay is-closed" style="display:none;" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="surface-card modal-pop w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-slate-900">Thông tin tài khoản đã giao</h2>
+                <button type="button" data-close-overlay="modal-account-view" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">✕</button>
+            </div>
+            <div id="account-view-body" class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-sm text-slate-800"></div>
+            <button type="button" data-close-overlay="modal-account-view" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm">
+                Đóng
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Storage keys
+            var ACCOUNTS_KEY = 'popshop_accounts_v1';
+            var ACCOUNTS_BACKUP_KEY = 'popshop_accounts_backup_v1';
+            var BAG_STOCK_KEY = 'popshop_bag_stock_v1';
+            var SOLD_BAGS_KEY = 'popshop_sold_bags_v1';
+            var ORDERS_KEY = 'popshop_orders_v1';
+            var AVAILABLE_CARDS_KEY = 'popshop_available_pop_cards_v1';
+            var USED_CARDS_PRIMARY_KEY = 'used_cards_popshop';
+            var USED_CARDS_BACKUP_KEY = 'popshop_used_pop_cards_v1';
+            var AI_AUDIT_KEY = 'popshop_ai_audit_v1';
+
+            // Constants
+            var ADMIN_USER = 'nguyenbakhi080';
+            var ADMIN_PASS = 'nguyendepzai123z';
+            var BAG_PRICE = 19000;
+            var PENDING_BAG_IDS = [4, 5, 6, 7, 8, 9, 10];
+            var RESET_BAG_1_FLAG_KEY = 'popshop_bag1_reset_v1';
+            var OVERLAY_IDS = [
+                'modal-auth',
+                'modal-bag',
+                'modal-topup',
+                'modal-history',
+                'modal-admin',
+                'modal-account-view'
+            ];
+
+            // 7 exact POP cards (20K and 50K)
+            var SEED_POP_CARDS = [
+                { seri: '108383837309', pin: '291720272680', amount: 20000 },
+                { seri: '109383837976', pin: '1028293884776', amount: 20000 },
+                { seri: '298229208383', pin: '81929292736792', amount: 20000 },
+                { seri: '918110173337320', pin: '92383030272202', amount: 20000 },
+                { seri: '201992282736', pin: '1028236396538', amount: 50000 },
+                { seri: '92820273829', pin: '028202727219', amount: 50000 },
+                { seri: '92810272833', pin: '9203733822', amount: 50000 }
+            ];
+
+            // 10 blind bag accounts (#1-#3 seeded; #4-#10 pending stock)
+            var SEED_BAG_ACCOUNTS = {
+                1: { username: 'Hdhsjdhowi', password: '928292937394' },
+                2: { username: 'Jsgshdbxbxhv', password: '9172628383' },
+                3: { username: 'Bshshdhd77', password: '7828282927' },
+                4: { username: '', password: '' },
+                5: { username: '', password: '' },
+                6: { username: '', password: '' },
+                7: { username: '', password: '' },
+                8: { username: '', password: '' },
+                9: { username: '', password: '' },
+                10: { username: '', password: '' }
+            };
+
+            // Session state
+            var currentUser = '';
+            var selectedBagId = null;
+            var menuOpen = false;
+            var orderFilterMode = 'all';
+            var orderSearchText = '';
+
+            function safeParse(raw, fallback) {
+                if (!raw) return fallback;
+                try {
+                    return JSON.parse(raw);
+                } catch (_err) {
+                    return fallback;
+                }
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatVND(val) {
+                return Number(val || 0).toLocaleString('vi-VN') + 'đ';
+            }
+
+            function formatDateTime(input) {
+                var d = input ? new Date(input) : new Date();
+                if (isNaN(d.getTime())) d = new Date();
+                function pad(n) { return n < 10 ? '0' + n : String(n); }
+                return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() +
+                    ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            }
+
+            function normalizeCode(v) {
+                return String(v || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            }
+
+            function cardKey(seri, pin) {
+                return normalizeCode(seri) + '::' + normalizeCode(pin);
+            }
+
+            function pinOnlyKey(pin) {
+                var p = normalizeCode(pin);
+                return p ? 'PIN::' + p : '';
+            }
+
+            function isAdmin() {
+                return currentUser.toLowerCase() === ADMIN_USER.toLowerCase();
+            }
+
+            function isPendingBag(bagId) {
+                return PENDING_BAG_IDS.indexOf(Number(bagId)) !== -1;
+            }
+
+            // Used-card burn registry (mirrored)
+            function getUsedCardsSet() {
+                var primary = safeParse(localStorage.getItem(USED_CARDS_PRIMARY_KEY), {});
+                var backup = safeParse(localStorage.getItem(USED_CARDS_BACKUP_KEY), {});
+                var merged = {};
+                [backup, primary].forEach(function (src) {
+                    if (!src || typeof src !== 'object') return;
+                    if (Array.isArray(src)) {
+                        src.forEach(function (k) { if (k) merged[String(k)] = true; });
+                    } else {
+                        Object.keys(src).forEach(function (k) { if (src[k]) merged[k] = true; });
+                    }
+                });
+                try {
+                    localStorage.setItem(USED_CARDS_PRIMARY_KEY, JSON.stringify(merged));
+                    localStorage.setItem(USED_CARDS_BACKUP_KEY, JSON.stringify(merged));
+                } catch (_e) {}
+                return merged;
+            }
+
+            function recordUsedCard(seri, pin) {
+                var set = getUsedCardsSet();
+                var fullKey = cardKey(seri, pin);
+                var pinKey = pinOnlyKey(pin);
+                if (fullKey !== '::') set[fullKey] = true;
+                if (pinKey) set[pinKey] = true;
+                try {
+                    localStorage.setItem(USED_CARDS_PRIMARY_KEY, JSON.stringify(set));
+                    localStorage.setItem(USED_CARDS_BACKUP_KEY, JSON.stringify(set));
+                } catch (_e) {}
+            }
+
+            function ensurePopCardsPool() {
+                var used = getUsedCardsSet();
+                var pool = safeParse(localStorage.getItem(AVAILABLE_CARDS_KEY), null);
+                if (!Array.isArray(pool) || !pool.length) {
+                    pool = SEED_POP_CARDS.slice();
+                } else {
+                    SEED_POP_CARDS.forEach(function (seed) {
+                        var exists = pool.some(function (c) {
+                            return cardKey(c.seri, c.pin) === cardKey(seed.seri, seed.pin);
+                        });
+                        if (!exists) pool.push({ seri: seed.seri, pin: seed.pin, amount: seed.amount });
+                    });
+                }
+                pool = pool.filter(function (c) {
+                    return !used[cardKey(c.seri, c.pin)] && !used[pinOnlyKey(c.pin)];
+                });
+                try {
+                    localStorage.setItem(AVAILABLE_CARDS_KEY, JSON.stringify(pool));
+                } catch (_e) {}
+                return pool;
+            }
+
+            // HiddenPopCardAI: validates exact POP cards, credits exact denomination, burns on use
+            var HiddenPopCardAI = {
+                verifyAndRedeem: function (seri, pin, claimedAmount, buyer) {
+                    var normSeri = normalizeCode(seri);
+                    var normPin = normalizeCode(pin);
+                    var fullKey = cardKey(normSeri, normPin);
+                    var pinKey = pinOnlyKey(normPin);
+                    var used = getUsedCardsSet();
+
+                    if ((fullKey !== '::' && used[fullKey]) || (pinKey && used[pinKey])) {
+                        return { ok: false, amount: 0, message: 'Thẻ này đã được dùng, nạp thẻ không thành công.' };
+                    }
+
+                    var pool = ensurePopCardsPool();
+                    var matchIdx = -1;
+                    for (var i = 0; i < pool.length; i++) {
+                        var item = pool[i];
+                        var sameFull = cardKey(item.seri, item.pin) === fullKey;
+                        var samePin = normPin && normalizeCode(item.pin) === normPin && (!normSeri || normalizeCode(item.seri) === normSeri);
+                        if (sameFull || samePin) {
+                            matchIdx = i;
+                            break;
+                        }
+                    }
+
+                    if (matchIdx === -1) {
+                        return { ok: false, amount: 0, message: 'Thẻ POP không hợp lệ hoặc đã được dùng, nạp thẻ không thành công.' };
+                    }
+
+                    var matched = pool[matchIdx];
+                    var exactAmount = Number(matched.amount || claimedAmount || 20000);
+                    pool.splice(matchIdx, 1);
+                    try {
+                        localStorage.setItem(AVAILABLE_CARDS_KEY, JSON.stringify(pool));
+                    } catch (_e) {}
+                    recordUsedCard(matched.seri, matched.pin);
+
+                    var audit = safeParse(localStorage.getItem(AI_AUDIT_KEY), []);
+                    if (!Array.isArray(audit)) audit = [];
+                    audit.unshift({
+                        time: formatDateTime(),
+                        user: buyer || 'Khách',
+                        engine: 'HiddenPopCardAI',
+                        seri: matched.seri,
+                        amount: exactAmount,
+                        status: 'REDEEMED_BURNED'
+                    });
+                    try {
+                        localStorage.setItem(AI_AUDIT_KEY, JSON.stringify(audit.slice(0, 100)));
+                    } catch (_e) {}
+
+                    return {
+                        ok: true,
+                        amount: exactAmount,
+                        message: 'Nạp thành công thẻ POP ' + formatVND(exactAmount) + ' (đã khóa dùng 1 lần).'
+                    };
+                }
+            };
+
+            // Overlay & drawer controls
+            function closeOverlay(id, skipDrawerSync) {
+                if (id) {
+                    var target = document.getElementById(id);
+                    if (target) {
+                        target.classList.remove('is-open');
+                        target.classList.add('is-closed');
+                        target.style.display = 'none';
+                        target.setAttribute('aria-hidden', 'true');
+                    }
+                    return;
+                }
+                OVERLAY_IDS.forEach(function (overlayId) {
+                    var el = document.getElementById(overlayId);
+                    if (!el) return;
+                    el.classList.remove('is-open');
+                    el.classList.add('is-closed');
+                    el.style.display = 'none';
+                    el.setAttribute('aria-hidden', 'true');
+                });
+                if (!skipDrawerSync && menuOpen) {
+                    setMenuOpen(false);
+                }
+            }
+
+            function openOverlay(id) {
+                closeOverlay(null, true);
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.classList.remove('is-closed');
+                el.classList.add('is-open');
+                el.style.display = 'flex';
+                el.setAttribute('aria-hidden', 'false');
+            }
+
+            function setMenuOpen(open) {
+                menuOpen = Boolean(open);
+                var drawer = document.getElementById('side-menu');
+                var backdrop = document.getElementById('menu-backdrop');
+                var btnMenu = document.getElementById('btn-menu');
+
+                if (drawer) {
+                    drawer.classList.toggle('is-open', menuOpen);
+                    drawer.setAttribute('aria-hidden', menuOpen ? 'false' : 'true');
+                }
+                if (backdrop) {
+                    backdrop.classList.toggle('is-open', menuOpen);
+                    backdrop.classList.toggle('is-closed', !menuOpen);
+                    backdrop.style.display = menuOpen ? 'block' : 'none';
+                    backdrop.setAttribute('aria-hidden', menuOpen ? 'false' : 'true');
+                }
+                if (btnMenu) {
+                    btnMenu.setAttribute('aria-expanded', menuOpen ? 'true' : 'false');
+                }
+            }
+
+            // Mirrored account persistence
+            function saveAccountsMirrored(map) {
+                try {
+                    var serialized = JSON.stringify(map || {});
+                    localStorage.setItem(ACCOUNTS_KEY, serialized);
+                    localStorage.setItem(ACCOUNTS_BACKUP_KEY, serialized);
+                } catch (_err) {}
+            }
+
+            function loadAccountsMirrored() {
+                var primary = safeParse(localStorage.getItem(ACCOUNTS_KEY), {});
+                var backup = safeParse(localStorage.getItem(ACCOUNTS_BACKUP_KEY), {});
+                var merged = {};
+
+                [backup, primary].forEach(function (store) {
+                    if (!store || typeof store !== 'object') return;
+                    Object.keys(store).forEach(function (uname) {
+                        var rec = store[uname];
+                        if (!rec || typeof rec !== 'object') return;
+                        var key = uname.toLowerCase();
+                        var prev = merged[key] || { username: uname, password: '', balance: 0 };
+                        merged[key] = {
+                            username: rec.username || prev.username || uname,
+                            password: rec.password || prev.password || '',
+                            balance: Math.max(Number(prev.balance || 0), Number(rec.balance || 0))
+                        };
+                    });
+                });
+
+                saveAccountsMirrored(merged);
+                return merged;
+            }
+
+            function findAccountByName(username) {
+                var map = loadAccountsMirrored();
+                var target = String(username || '').trim().toLowerCase();
+                if (!target) return null;
+                return map[target] || null;
+            }
+
+            function getCurrentBalance() {
+                if (!currentUser) return 0;
+                var rec = findAccountByName(currentUser);
+                return rec ? Number(rec.balance || 0) : 0;
+            }
+
+            function setAccountBalance(username, newBalance) {
+                var map = loadAccountsMirrored();
+                var key = String(username || '').trim().toLowerCase();
+                if (!key) return;
+                var existing = map[key] || {
+                    username: key === ADMIN_USER.toLowerCase() ? ADMIN_USER : username,
+                    password: key === ADMIN_USER.toLowerCase() ? ADMIN_PASS : '',
+                    balance: 0
+                };
+                existing.balance = Math.max(0, Number(newBalance || 0));
+                map[key] = existing;
+                saveAccountsMirrored(map);
+            }
+
+            // Orders persistence
+            function getOrders() {
+                var list = safeParse(localStorage.getItem(ORDERS_KEY), []);
+                return Array.isArray(list) ? list : [];
+            }
+
+            function saveOrders(list) {
+                try {
+                    localStorage.setItem(ORDERS_KEY, JSON.stringify(list.slice(0, 200)));
+                } catch (_err) {}
+            }
+
+            // Bag stock persistence
+            function ensureBagStock() {
+                var stock = safeParse(localStorage.getItem(BAG_STOCK_KEY), null);
+                if (!stock || typeof stock !== 'object') stock = {};
+                var soldRegistry = safeParse(localStorage.getItem(SOLD_BAGS_KEY), {});
+                if (!soldRegistry || typeof soldRegistry !== 'object') soldRegistry = {};
+                var orders = getOrders();
+                var changed = false;
+
+                for (var i = 1; i <= 10; i++) {
+                    var k = String(i);
+                    var pending = isPendingBag(i);
+                    if (!stock[k]) {
+                        stock[k] = {
+                            id: i,
+                            username: SEED_BAG_ACCOUNTS[i].username,
+                            password: SEED_BAG_ACCOUNTS[i].password,
+                            status: pending ? 'Chưa có' : 'Còn hàng',
+                            sold: false,
+                            locked: false,
+                            soldTo: '',
+                            soldAt: ''
+                        };
+                        changed = true;
+                    } else if (!stock[k].sold && (i === 1 || i === 2 || i === 3)) {
+                        stock[k].username = stock[k].username || SEED_BAG_ACCOUNTS[i].username;
+                        stock[k].password = stock[k].password || SEED_BAG_ACCOUNTS[i].password;
+                    }
+
+                    if (pending) {
+                        stock[k].status = 'Chưa có';
+                        stock[k].sold = false;
+                        stock[k].locked = false;
+                        stock[k].soldTo = '';
+                        stock[k].soldAt = '';
+                        if (soldRegistry[k]) {
+                            delete soldRegistry[k];
+                            changed = true;
+                        }
+                        continue;
+                    }
+
+                    var soldMeta = soldRegistry[k];
+                    var orderMeta = orders.find(function (o) { return Number(o.bagId) === i; });
+                    if (soldMeta || orderMeta) {
+                        stock[k].sold = true;
+                        stock[k].locked = true;
+                        stock[k].status = 'Đã bán';
+                        stock[k].soldTo = (soldMeta && soldMeta.buyer) || (orderMeta && orderMeta.buyer) || stock[k].soldTo || 'Đã bán';
+                        stock[k].soldAt = (soldMeta && soldMeta.soldAt) || (orderMeta && orderMeta.time) || stock[k].soldAt || '';
+                        if (!soldRegistry[k]) {
+                            soldRegistry[k] = {
+                                bagId: i,
+                                buyer: stock[k].soldTo,
+                                soldAt: stock[k].soldAt,
+                                status: 'Đã bán',
+                                locked: true
+                            };
+                        }
+                    } else if (!stock[k].status) {
+                        stock[k].status = 'Còn hàng';
+                    }
+                }
+
+                if (changed) {
+                    try { localStorage.setItem(BAG_STOCK_KEY, JSON.stringify(stock)); } catch (_err) {}
+                }
+                try { localStorage.setItem(SOLD_BAGS_KEY, JSON.stringify(soldRegistry)); } catch (_err) {}
+                return stock;
+            }
+
+            // Reset Blind Bag #1 to available while preserving its seeded username & password
+            function resetBag1KeepCredentials() {
+                var stock = safeParse(localStorage.getItem(BAG_STOCK_KEY), {});
+                if (!stock || typeof stock !== 'object') stock = {};
+                var prev1 = stock['1'] || {};
+
+                stock['1'] = {
+                    id: 1,
+                    username: prev1.username || SEED_BAG_ACCOUNTS[1].username,
+                    password: prev1.password || SEED_BAG_ACCOUNTS[1].password,
+                    status: 'Còn hàng',
+                    sold: false,
+                    locked: false,
+                    soldTo: '',
+                    soldAt: ''
+                };
+
+                try { localStorage.setItem(BAG_STOCK_KEY, JSON.stringify(stock)); } catch (_e) {}
+
+                var soldRegistry = safeParse(localStorage.getItem(SOLD_BAGS_KEY), {});
+                if (soldRegistry && typeof soldRegistry === 'object' && soldRegistry['1']) {
+                    delete soldRegistry['1'];
+                    try { localStorage.setItem(SOLD_BAGS_KEY, JSON.stringify(soldRegistry)); } catch (_e) {}
+                }
+
+                var orders = getOrders().filter(function (o) {
+                    return Number(o.bagId) !== 1;
+                });
+                saveOrders(orders);
+
+                try { localStorage.setItem(RESET_BAG_1_FLAG_KEY, 'done'); } catch (_e) {}
+
+                ensureBagStock();
+                renderBags();
+                renderOrdersTable();
+                renderHeaderAndMenu();
+                return stock['1'];
+            }
+
+            window.resetBag1KeepCredentials = resetBag1KeepCredentials;
+
+            // HiddenBlindBagAI: locks purchased bags as Đã bán across registries
+            var HiddenBlindBagAI = {
+                isLocked: function (bagId) {
+                    var id = Number(bagId);
+                    if (isPendingBag(id)) return false;
+                    var k = String(id);
+                    var soldRegistry = safeParse(localStorage.getItem(SOLD_BAGS_KEY), {});
+                    if (soldRegistry && soldRegistry[k] && soldRegistry[k].locked) return true;
+
+                    var stock = safeParse(localStorage.getItem(BAG_STOCK_KEY), {});
+                    if (stock && stock[k] && (stock[k].sold || stock[k].locked)) return true;
+
+                    var orders = getOrders();
+                    return orders.some(function (o) { return Number(o.bagId) === id; });
+                },
+                getLockMeta: function (bagId) {
+                    var id = Number(bagId);
+                    var k = String(id);
+                    var soldRegistry = safeParse(localStorage.getItem(SOLD_BAGS_KEY), {});
+                    if (soldRegistry && soldRegistry[k]) return soldRegistry[k];
+
+                    var stock = safeParse(localStorage.getItem(BAG_STOCK_KEY), {});
+                    if (stock && stock[k] && stock[k].sold) {
+                        return { bagId: id, buyer: stock[k].soldTo || 'Khách', soldAt: stock[k].soldAt || '', status: 'Đã bán', locked: true };
+                    }
+                    var order = getOrders().find(function (o) { return Number(o.bagId) === id; });
+                    if (order) {
+                        return { bagId: id, buyer: order.buyer || 'Khách', soldAt: order.time || '', status: 'Đã bán', locked: true };
+                    }
+                    return null;
+                },
+                lockBag: function (bagId, buyer, soldAt) {
+                    var id = Number(bagId);
+                    var k = String(id);
+                    var timestamp = soldAt || formatDateTime();
+                    var soldRegistry = safeParse(localStorage.getItem(SOLD_BAGS_KEY), {});
+                    if (!soldRegistry || typeof soldRegistry !== 'object') soldRegistry = {};
+
+                    soldRegistry[k] = { bagId: id, buyer: buyer || 'Khách', soldAt: timestamp, status: 'Đã bán', locked: true };
+                    try { localStorage.setItem(SOLD_BAGS_KEY, JSON.stringify(soldRegistry)); } catch (_e) {}
+
+                    var stock = ensureBagStock();
+                    if (stock[k]) {
+                        stock[k].sold = true;
+                        stock[k].locked = true;
+                        stock[k].status = 'Đã bán';
+                        stock[k].soldTo = buyer || 'Khách';
+                        stock[k].soldAt = timestamp;
+                        try { localStorage.setItem(BAG_STOCK_KEY, JSON.stringify(stock)); } catch (_e) {}
+                    }
+
+                    var audit = safeParse(localStorage.getItem(AI_AUDIT_KEY), []);
+                    if (!Array.isArray(audit)) audit = [];
+                    audit.unshift({ time: timestamp, user: buyer || 'Khách', engine: 'HiddenBlindBagAI', bagId: id, status: 'BAG_LOCKED_SOLD' });
+                    try { localStorage.setItem(AI_AUDIT_KEY, JSON.stringify(audit.slice(0, 100))); } catch (_e) {}
+
+                    return soldRegistry[k];
+                }
+            };
+
+            function canViewAccount(order) {
+                if (!order || !order.username) return false;
+                if (isAdmin()) return true;
+                return Boolean(currentUser && order.buyer && order.buyer.toLowerCase() === currentUser.toLowerCase());
+            }
+
+            // Rendering
+            function renderHeaderAndMenu() {
+                var badge = document.getElementById('header-user-badge');
+                var balEl = document.getElementById('header-balance');
+                var menuSub = document.getElementById('menu-user-subtitle');
+                var menuBal = document.getElementById('menu-balance-text');
+                var btnAdmin = document.getElementById('menu-btn-admin');
+                var btnLogout = document.getElementById('menu-btn-logout');
+                var btnQuickAuth = document.getElementById('btn-quick-auth');
+
+                var bal = getCurrentBalance();
+                if (badge) badge.textContent = currentUser ? (isAdmin() ? currentUser + ' (Admin)' : currentUser) : 'Khách';
+                if (balEl) balEl.textContent = formatVND(bal);
+                if (menuSub) menuSub.textContent = currentUser ? ('Tài khoản: ' + currentUser) : 'Chưa đăng nhập';
+                if (menuBal) menuBal.textContent = formatVND(bal);
+                if (btnAdmin) btnAdmin.classList.toggle('hidden', !isAdmin());
+                if (btnLogout) btnLogout.classList.toggle('hidden', !currentUser);
+                if (btnQuickAuth) btnQuickAuth.textContent = currentUser ? currentUser : 'Đăng nhập';
+            }
+
+            function renderBags() {
+                var grid = document.getElementById('bag-grid');
+                if (!grid) {
+                    var bagsSection = document.getElementById('blind-bags-section');
+                    var mainEl = document.querySelector('main') || document.getElementById('app');
+                    if (!bagsSection && mainEl) {
+                        bagsSection = document.createElement('section');
+                        bagsSection.id = 'blind-bags-section';
+                        bagsSection.className = 'surface-card p-5 sm:p-6 shadow-sm space-y-4';
+                        bagsSection.innerHTML = '<h2 class="text-xl font-black text-slate-900">Danh Sách 10 Túi Mù</h2><div id="bag-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>';
+                        mainEl.insertBefore(bagsSection, document.getElementById('purchase-list-section') || null);
+                    }
+                    grid = document.getElementById('bag-grid');
+                    if (!grid) return;
+                }
+
+                var stock = ensureBagStock();
+                var remaining = 0;
+                var html = '';
+
+                for (var i = 1; i <= 10; i++) {
+                    var item = stock[String(i)];
+                    var pending = isPendingBag(i);
+                    var locked = !pending && HiddenBlindBagAI.isLocked(i);
+                    var sold = !pending && Boolean((item && item.sold) || locked);
+                    if (!sold && !pending) remaining++;
+
+                    var badgeClass = pending
+                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                        : (sold ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700');
+                    var badgeText = pending ? 'Chưa có' : (sold ? 'Đã bán' : 'Còn hàng');
+                    var cardClass = pending
+                        ? 'bg-slate-50 border-slate-200 border-dashed opacity-85 cursor-not-allowed'
+                        : (sold
+                            ? 'bg-slate-100 border-slate-300 opacity-85 cursor-not-allowed'
+                            : 'bg-white border-slate-200 hover:border-blue-500 hover:shadow-md cursor-pointer');
+                    var subText = pending
+                        ? 'Chưa có hàng trong kho • Chờ cập nhật'
+                        : (sold
+                            ? 'Đã khóa bởi AI • ' + escapeHtml((item && item.soldTo) || 'Đã bán')
+                            : 'Túi mù 19K • Sẵn sàng giao tài khoản');
+
+                    html += '<button type="button" data-bag-id="' + i + '" ' +
+                        'data-bag-pending="' + (pending ? 'true' : 'false') + '" ' +
+                        'data-bag-locked="' + (sold ? 'true' : 'false') + '" ' +
+                        'aria-disabled="' + ((sold || pending) ? 'true' : 'false') + '" ' +
+                        'class="text-left rounded-2xl border p-4 transition ' + cardClass + '">' +
+                        '<div class="flex items-center justify-between mb-2">' +
+                        '<span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Túi 19K #' + i + '</span>' +
+                        '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + badgeClass + '">' + badgeText + '</span>' +
+                        '</div>' +
+                        '<div class="text-base font-extrabold text-slate-900">Túi mù 19K Blox Fruit #' + i + '</div>' +
+                        '<div class="text-xs text-slate-500 mt-1">' + subText + '</div>' +
+                        '</button>';
+                }
+
+                grid.innerHTML = html;
+                var remEl = document.getElementById('bags-remaining-count');
+                if (remEl) remEl.textContent = String(remaining);
+            }
+
+            function renderOrdersTable() {
+                var tbody = document.getElementById('orders-tbody');
+                if (!tbody) {
+                    var ordersSection = document.getElementById('purchase-list-section');
+                    var mainEl = document.querySelector('main') || document.getElementById('app');
+                    if (!ordersSection && mainEl) {
+                        ordersSection = document.createElement('section');
+                        ordersSection.id = 'purchase-list-section';
+                        ordersSection.className = 'surface-card p-5 sm:p-6 shadow-sm space-y-4';
+                        ordersSection.innerHTML = '<h2 class="text-xl font-black text-slate-900">Bảng Danh Sách Mua</h2>' +
+                            '<div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left border-collapse text-sm">' +
+                            '<thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-600">' +
+                            '<tr><th class="py-3 px-3 font-bold">STT</th><th class="py-3 px-3 font-bold">Tên tài khoản</th><th class="py-3 px-3 font-bold">Túi mù</th><th class="py-3 px-3 font-bold">Giá</th><th class="py-3 px-3 font-bold">Thời gian</th><th class="py-3 px-3 font-bold">Trạng thái</th><th class="py-3 px-3 font-bold text-right">Tài khoản nhận</th></tr>' +
+                            '</thead><tbody id="orders-tbody" class="divide-y divide-slate-100 bg-white"></tbody></table></div>';
+                        mainEl.appendChild(ordersSection);
+                    }
+                    tbody = document.getElementById('orders-tbody');
+                    if (!tbody) return;
+                }
+
+                var orders = getOrders();
+                if (!orders.length) {
+                    var stockForSeed = ensureBagStock();
+                    if (stockForSeed['2'] && stockForSeed['2'].sold) {
+                        orders.push({
+                            id: 'SEED-ORD-2',
+                            bagId: 2,
+                            buyer: stockForSeed['2'].soldTo || 'nguyenbakhi080',
+                            price: BAG_PRICE,
+                            time: stockForSeed['2'].soldAt || formatDateTime(),
+                            status: 'Đã giao acc',
+                            username: stockForSeed['2'].username || SEED_BAG_ACCOUNTS[2].username,
+                            password: stockForSeed['2'].password || SEED_BAG_ACCOUNTS[2].password
+                        });
+                    }
+                    if (stockForSeed['3'] && stockForSeed['3'].sold) {
+                        orders.push({
+                            id: 'SEED-ORD-3',
+                            bagId: 3,
+                            buyer: stockForSeed['3'].soldTo || 'nguyenbakhi080',
+                            price: BAG_PRICE,
+                            time: stockForSeed['3'].soldAt || formatDateTime(),
+                            status: 'Đã giao acc',
+                            username: stockForSeed['3'].username || SEED_BAG_ACCOUNTS[3].username,
+                            password: stockForSeed['3'].password || SEED_BAG_ACCOUNTS[3].password
+                        });
+                    }
+                    saveOrders(orders);
+                }
+
+                var filtered = orders.filter(function (o) {
+                    if (orderFilterMode === 'mine') {
+                        if (!currentUser) return false;
+                        if (String(o.buyer || '').toLowerCase() !== currentUser.toLowerCase()) return false;
+                    }
+                    if (orderSearchText) {
+                        var q = orderSearchText.toLowerCase();
+                        var hay = [o.buyer, 'túi #' + o.bagId, o.time, o.status].join(' ').toLowerCase();
+                        if (hay.indexOf(q) === -1) return false;
+                    }
+                    return true;
+                });
+
+                if (!filtered.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="py-6 px-3 text-center text-slate-500 font-medium">Chưa có đơn mua phù hợp.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered.slice(0, 50).map(function (o, idx) {
+                    var allowed = canViewAccount(o);
+                    var accCell = allowed
+                        ? '<button type="button" data-view-order-id="' + escapeHtml(o.id) + '" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs">Xem acc</button>'
+                        : '<span class="text-xs text-slate-400 font-semibold">Đã ẩn</span>';
+
+                    return '<tr>' +
+                        '<td class="py-2.5 px-3 font-bold text-slate-500">' + (idx + 1) + '</td>' +
+                        '<td class="py-2.5 px-3 font-semibold text-slate-900">' + escapeHtml(o.buyer || 'Khách') + '</td>' +
+                        '<td class="py-2.5 px-3 font-bold text-blue-700">Túi #' + escapeHtml(o.bagId) + '</td>' +
+                        '<td class="py-2.5 px-3 text-slate-800">' + formatVND(o.price || BAG_PRICE) + '</td>' +
+                        '<td class="py-2.5 px-3 font-mono text-xs text-slate-600">' + escapeHtml(o.time || formatDateTime()) + '</td>' +
+                        '<td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">' + escapeHtml(o.status || 'Đã giao acc') + '</span></td>' +
+                        '<td class="py-2.5 px-3 text-right">' + accCell + '</td>' +
+                        '</tr>';
+                }).join('');
+            }
+
+            // Bag modal & purchase flow
+            function openBagModal(bagId) {
+                selectedBagId = Number(bagId);
+                var stock = ensureBagStock();
+                var item = stock[String(selectedBagId)];
+                var pending = isPendingBag(selectedBagId);
+                var lockMeta = HiddenBlindBagAI.getLockMeta(selectedBagId);
+                var sold = !pending && Boolean((item && item.sold) || HiddenBlindBagAI.isLocked(selectedBagId));
+                var title = document.getElementById('bag-modal-title');
+                var status = document.getElementById('bag-modal-status');
+                var err = document.getElementById('bag-modal-error');
+                var buyBtn = document.getElementById('btn-confirm-buy-bag');
+
+                if (title) title.textContent = 'Túi mù Blox Fruit #' + selectedBagId;
+                if (err) { err.classList.add('hidden'); err.textContent = ''; }
+
+                if (pending) {
+                    if (status) {
+                        status.textContent = 'Trạng thái: Chưa có. Túi mù #' + selectedBagId + ' chưa có hàng trong kho nên không thể mua và không tính là đã bán.';
+                    }
+                    if (buyBtn) { buyBtn.disabled = true; buyBtn.textContent = 'Chưa có hàng'; }
+                } else if (sold) {
+                    var buyerName = (lockMeta && lockMeta.buyer) || (item && item.soldTo) || 'khách';
+                    var soldTime = (lockMeta && lockMeta.soldAt) || (item && item.soldAt) || '';
+                    if (status) {
+                        status.textContent = 'Trạng thái: Đã bán (đã khóa bởi HiddenBlindBagAI cho ' + buyerName + (soldTime ? ' lúc ' + soldTime : '') + '). Không thể mua lại.';
+                    }
+                    if (buyBtn) { buyBtn.disabled = true; buyBtn.textContent = 'Đã bán (Đã khóa)'; }
+                } else {
+                    if (status) {
+                        status.textContent = currentUser
+                            ? ('Đang đăng nhập: ' + currentUser + ' • Số dư: ' + formatVND(getCurrentBalance()))
+                            : 'Bạn chưa đăng nhập. Hãy đăng nhập hoặc nạp Thẻ POP trước khi mua.';
+                    }
+                    if (buyBtn) { buyBtn.disabled = false; buyBtn.textContent = 'Mua ngay'; }
+                }
+
+                openOverlay('modal-bag');
+            }
+
+            function handleBuyBag() {
+                if (!selectedBagId) return;
+                var err = document.getElementById('bag-modal-error');
+                function showErr(msg) {
+                    if (!err) return;
+                    err.textContent = msg;
+                    err.classList.remove('hidden');
+                }
+
+                if (isPendingBag(selectedBagId)) {
+                    renderBags();
+                    showErr('Túi mù #' + selectedBagId + ' hiện đang ở trạng thái Chưa có, không thể mua.');
+                    return;
+                }
+
+                if (!currentUser) {
+                    showErr('Vui lòng đăng nhập tài khoản trước khi mua túi mù.');
+                    return;
+                }
+
+                var stock = ensureBagStock();
+                var item = stock[String(selectedBagId)];
+                if (!item || item.sold || HiddenBlindBagAI.isLocked(selectedBagId)) {
+                    HiddenBlindBagAI.lockBag(selectedBagId, (item && item.soldTo) || 'Đã bán', item && item.soldAt);
+                    renderBags();
+                    showErr('Túi mù #' + selectedBagId + ' đã được khóa ở trạng thái Đã bán, không thể mua lại.');
+                    return;
+                }
+
+                var bal = getCurrentBalance();
+                if (bal < BAG_PRICE) {
+                    showErr('Số dư không đủ để mua túi mù. Vui lòng nạp Thẻ POP.');
+                    return;
+                }
+
+                setAccountBalance(currentUser, bal - BAG_PRICE);
+                var nowStr = formatDateTime();
+
+                var order = {
+                    id: 'ORD-' + selectedBagId + '-' + Date.now(),
+                    bagId: selectedBagId,
+                    buyer: currentUser,
+                    price: BAG_PRICE,
+                    time: nowStr,
+                    status: 'Đã giao acc',
+                    username: item.username,
+                    password: item.password
+                };
+                var orders = getOrders();
+                orders.unshift(order);
+                saveOrders(orders);
+
+                HiddenBlindBagAI.lockBag(selectedBagId, currentUser, nowStr);
+
+                renderHeaderAndMenu();
+                renderBags();
+                renderOrdersTable();
+                closeOverlay('modal-bag');
+
+                var viewBody = document.getElementById('account-view-body');
+                if (viewBody) {
+                    viewBody.innerHTML =
+                        '<div><strong>Túi mù:</strong> #' + escapeHtml(selectedBagId) + ' (Đã bán &amp; khóa)</div>' +
+                        '<div><strong>Thời gian:</strong> ' + escapeHtml(nowStr) + '</div>' +
+                        '<div><strong>Tên tài khoản:</strong> <span class="font-mono">' + escapeHtml(item.username) + '</span></div>' +
+                        '<div><strong>Mật khẩu:</strong> <span class="font-mono">' + escapeHtml(item.password) + '</span></div>';
+                }
+                openOverlay('modal-account-view');
+            }
+
+            function switchAuthTab(mode) {
+                var isLogin = mode === 'login';
+                var title = document.getElementById('auth-modal-title');
+                var tabLogin = document.getElementById('tab-login');
+                var tabRegister = document.getElementById('tab-register');
+                var formLogin = document.getElementById('auth-login-form');
+                var formRegister = document.getElementById('auth-register-form');
+
+                if (title) title.textContent = isLogin ? 'Đăng nhập tài khoản' : 'Đăng ký tài khoản mới';
+                if (tabLogin) tabLogin.className = 'py-2 rounded-lg text-xs font-extrabold ' + (isLogin ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600');
+                if (tabRegister) tabRegister.className = 'py-2 rounded-lg text-xs font-extrabold ' + (!isLogin ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600');
+                if (formLogin) formLogin.classList.toggle('hidden', !isLogin);
+                if (formRegister) formRegister.classList.toggle('hidden', isLogin);
+            }
+
+            function renderHistoryModal() {
+                var container = document.getElementById('history-content');
+                if (!container) return;
+                if (!currentUser) {
+                    container.innerHTML = '<div class="text-slate-500">Vui lòng đăng nhập để xem lịch sử mua hàng.</div>';
+                    return;
+                }
+                var mine = getOrders().filter(function (o) {
+                    return String(o.buyer || '').toLowerCase() === currentUser.toLowerCase();
+                });
+                if (!mine.length) {
+                    container.innerHTML = '<div class="text-slate-500">Bạn chưa mua túi mù nào.</div>';
+                    return;
+                }
+                container.innerHTML = mine.map(function (o) {
+                    return '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center justify-between gap-2">' +
+                        '<div><strong class="text-blue-700">Túi #' + escapeHtml(o.bagId) + '</strong> • <span class="text-xs text-slate-500">' + escapeHtml(o.time) + '</span></div>' +
+                        '<div class="font-mono text-xs text-slate-800">' + escapeHtml(o.username) + ' / ' + escapeHtml(o.password) + '</div>' +
+                        '</div>';
+                }).join('');
+            }
+
+            function renderAdminModal() {
+                if (!isAdmin()) return;
+                var summary = document.getElementById('admin-summary');
+                var wrap = document.getElementById('admin-table-wrap');
+                var stock = ensureBagStock();
+                var orders = getOrders();
+                var soldCount = 0;
+                for (var i = 1; i <= 10; i++) {
+                    if (stock[String(i)] && stock[String(i)].sold) soldCount++;
+                }
+                var pool = ensurePopCardsPool();
+                var usedCount = Object.keys(getUsedCardsSet()).length;
+
+                if (summary) {
+                    summary.innerHTML =
+                        '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="text-xs text-slate-500">Đã bán</div><div class="text-lg font-black text-slate-900">' + soldCount + '/10</div></div>' +
+                        '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="text-xs text-slate-500">Tổng đơn</div><div class="text-lg font-black text-blue-700">' + orders.length + '</div></div>' +
+                        '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="text-xs text-slate-500">Thẻ POP còn</div><div class="text-lg font-black text-emerald-700">' + pool.length + '</div></div>' +
+                        '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="text-xs text-slate-500">Thẻ đã đốt</div><div class="text-lg font-black text-rose-700">' + usedCount + '</div></div>';
+                }
+
+                if (wrap) {
+                    wrap.innerHTML = '<table class="w-full text-left border-collapse text-xs">' +
+                        '<thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-2 px-2">Người mua</th><th class="py-2 px-2">Túi</th><th class="py-2 px-2">Thời gian</th><th class="py-2 px-2">Tài khoản giao</th></tr></thead>' +
+                        '<tbody class="divide-y divide-slate-100">' +
+                        orders.map(function (o) {
+                            return '<tr>' +
+                                '<td class="py-2 px-2 font-semibold">' + escapeHtml(o.buyer) + '</td>' +
+                                '<td class="py-2 px-2">#' + escapeHtml(o.bagId) + '</td>' +
+                                '<td class="py-2 px-2 font-mono">' + escapeHtml(o.time) + '</td>' +
+                                '<td class="py-2 px-2 font-mono">' + escapeHtml(o.username || '-') + ' / ' + escapeHtml(o.password || '-') + '</td>' +
+                                '</tr>';
+                        }).join('') +
+                        '</tbody></table>';
+                }
+            }
+
+            function bindEvents() {
+                var btnMenu = document.getElementById('btn-menu');
+                var btnCloseMenu = document.getElementById('btn-close-menu');
+                var backdrop = document.getElementById('menu-backdrop');
+
+                if (btnMenu) btnMenu.addEventListener('click', function () { setMenuOpen(!menuOpen); });
+                if (btnCloseMenu) btnCloseMenu.addEventListener('click', function () { setMenuOpen(false); });
+                if (backdrop) backdrop.addEventListener('click', function () { setMenuOpen(false); });
+
+                var btnQuickAuth = document.getElementById('btn-quick-auth');
+                var btnQuickTopup = document.getElementById('btn-quick-topup');
+                if (btnQuickAuth) btnQuickAuth.addEventListener('click', function () { switchAuthTab('login'); openOverlay('modal-auth'); });
+                if (btnQuickTopup) btnQuickTopup.addEventListener('click', function () { openOverlay('modal-topup'); });
+
+                var menuAuth = document.getElementById('menu-btn-auth');
+                var menuTopup = document.getElementById('menu-btn-topup');
+                var menuOrders = document.getElementById('menu-btn-orders');
+                var menuHistory = document.getElementById('menu-btn-history');
+                var menuAdmin = document.getElementById('menu-btn-admin');
+                var menuLogout = document.getElementById('menu-btn-logout');
+
+                if (menuAuth) menuAuth.addEventListener('click', function () { setMenuOpen(false); switchAuthTab('login'); openOverlay('modal-auth'); });
+                if (menuTopup) menuTopup.addEventListener('click', function () { setMenuOpen(false); openOverlay('modal-topup'); });
+                if (menuOrders) menuOrders.addEventListener('click', function () {
+                    setMenuOpen(false);
+                    var sec = document.getElementById('purchase-list-section');
+                    if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+                });
+                if (menuHistory) menuHistory.addEventListener('click', function () { setMenuOpen(false); renderHistoryModal(); openOverlay('modal-history'); });
+                if (menuAdmin) menuAdmin.addEventListener('click', function () {
+                    if (!isAdmin()) return;
+                    setMenuOpen(false);
+                    renderAdminModal();
+                    openOverlay('modal-admin');
+                });
+                if (menuLogout) menuLogout.addEventListener('click', function () {
+                    currentUser = '';
+                    setMenuOpen(false);
+                    renderHeaderAndMenu();
+                    renderOrdersTable();
+                });
+
+                var tabLogin = document.getElementById('tab-login');
+                var tabRegister = document.getElementById('tab-register');
+                if (tabLogin) tabLogin.addEventListener('click', function () { switchAuthTab('login'); });
+                if (tabRegister) tabRegister.addEventListener('click', function () { switchAuthTab('register'); });
+
+                var loginForm = document.getElementById('auth-login-form');
+                if (loginForm) {
+                    loginForm.addEventListener('submit', function (e) {
+                        e.preventDefault();
+                        var u = String(document.getElementById('login-username').value || '').trim();
+                        var p = String(document.getElementById('login-password').value || '');
+                        var err = document.getElementById('login-error');
+
+                        if (u.toLowerCase() === ADMIN_USER.toLowerCase() && p === ADMIN_PASS) {
+                            currentUser = ADMIN_USER;
+                            if (err) err.classList.add('hidden');
+                            closeOverlay('modal-auth');
+                            renderHeaderAndMenu();
+                            renderOrdersTable();
+                            return;
+                        }
+
+                        var acc = findAccountByName(u);
+                        if (!acc || acc.password !== p) {
+                            if (err) {
+                                err.textContent = 'Tên tài khoản hoặc mật khẩu không đúng.';
+                                err.classList.remove('hidden');
+                            }
+                            return;
+                        }
+
+                        currentUser = acc.username;
+                        if (err) err.classList.add('hidden');
+                        closeOverlay('modal-auth');
+                        renderHeaderAndMenu();
+                        renderOrdersTable();
+                    });
+                }
+
+                var registerForm = document.getElementById('auth-register-form');
+                if (registerForm) {
+                    registerForm.addEventListener('submit', function (e) {
+                        e.preventDefault();
+                        var u = String(document.getElementById('register-username').value || '').trim();
+                        var p = String(document.getElementById('register-password').value || '');
+                        var err = document.getElementById('register-error');
+
+                        if (u.length < 3 || p.length < 4) {
+                            if (err) {
+                                err.textContent = 'Tên tối thiểu 3 ký tự và mật khẩu tối thiểu 4 ký tự.';
+                                err.classList.remove('hidden');
+                            }
+                            return;
+                        }
+
+                        if (u.toLowerCase() === ADMIN_USER.toLowerCase() || findAccountByName(u)) {
+                            if (err) {
+                                err.textContent = 'Tên tài khoản đã tồn tại.';
+                                err.classList.remove('hidden');
+                            }
+                            return;
+                        }
+
+                        var map = loadAccountsMirrored();
+                        map[u.toLowerCase()] = { username: u, password: p, balance: 0 };
+                        saveAccountsMirrored(map);
+
+                        currentUser = u;
+                        if (err) err.classList.add('hidden');
+                        closeOverlay('modal-auth');
+                        renderHeaderAndMenu();
+                        renderOrdersTable();
+                    });
+                }
+
+                var topupForm = document.getElementById('topup-form');
+                if (topupForm) {
+                    topupForm.addEventListener('submit', function (e) {
+                        e.preventDefault();
+                        var fb = document.getElementById('topup-feedback');
+                        if (!currentUser) {
+                            if (fb) {
+                                fb.className = 'rounded-xl px-3 py-2 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200';
+                                fb.textContent = 'Vui lòng đăng nhập trước khi nạp Thẻ POP.';
+                                fb.classList.remove('hidden');
+                            }
+                            return;
+                        }
+                        var amt = Number(document.getElementById('topup-amount').value || 20000);
+                        var seri = document.getElementById('topup-seri').value;
+                        var pin = document.getElementById('topup-pin').value;
+                        var res = HiddenPopCardAI.verifyAndRedeem(seri, pin, amt, currentUser);
+
+                        if (!res.ok) {
+                            if (fb) {
+                                fb.className = 'rounded-xl px-3 py-2 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200';
+                                fb.textContent = res.message;
+                                fb.classList.remove('hidden');
+                            }
+                            return;
+                        }
+
+                        setAccountBalance(currentUser, getCurrentBalance() + res.amount);
+                        renderHeaderAndMenu();
+                        if (fb) {
+                            fb.className = 'rounded-xl px-3 py-2 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                            fb.textContent = res.message;
+                            fb.classList.remove('hidden');
+                        }
+                        topupForm.reset();
+                    });
+                }
+
+                var buyBtn = document.getElementById('btn-confirm-buy-bag');
+                if (buyBtn) buyBtn.addEventListener('click', handleBuyBag);
+
+                var filterAll = document.getElementById('filter-orders-all');
+                var filterMine = document.getElementById('filter-orders-mine');
+                var searchInput = document.getElementById('orders-search');
+
+                if (filterAll) {
+                    filterAll.addEventListener('click', function () {
+                        orderFilterMode = 'all';
+                        filterAll.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white';
+                        if (filterMine) filterMine.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700';
+                        renderOrdersTable();
+                    });
+                }
+                if (filterMine) {
+                    filterMine.addEventListener('click', function () {
+                        orderFilterMode = 'mine';
+                        filterMine.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white';
+                        if (filterAll) filterAll.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700';
+                        renderOrdersTable();
+                    });
+                }
+                if (searchInput) {
+                    searchInput.addEventListener('input', function () {
+                        orderSearchText = searchInput.value || '';
+                        renderOrdersTable();
+                    });
+                }
+
+                document.addEventListener('click', function (e) {
+                    var closeTarget = e.target.closest('[data-close-overlay]');
+                    if (closeTarget) {
+                        closeOverlay(closeTarget.getAttribute('data-close-overlay'));
+                        return;
+                    }
+
+                    var bagBtn = e.target.closest('[data-bag-id]');
+                    if (bagBtn) {
+                        openBagModal(bagBtn.getAttribute('data-bag-id'));
+                        return;
+                    }
+
+                    var viewBtn = e.target.closest('[data-view-order-id]');
+                    if (viewBtn) {
+                        var oid = viewBtn.getAttribute('data-view-order-id');
+                        var found = getOrders().find(function (o) { return String(o.id) === String(oid); });
+                        if (found && canViewAccount(found)) {
+                            var body = document.getElementById('account-view-body');
+                            if (body) {
+                                body.innerHTML =
+                                    '<div><strong>Người mua:</strong> ' + escapeHtml(found.buyer) + '</div>' +
+                                    '<div><strong>Túi mù:</strong> #' + escapeHtml(found.bagId) + '</div>' +
+                                    '<div><strong>Thời gian:</strong> ' + escapeHtml(found.time) + '</div>' +
+                                    '<div><strong>Tên tài khoản:</strong> <span class="font-mono">' + escapeHtml(found.username) + '</span></div>' +
+                                    '<div><strong>Mật khẩu:</strong> <span class="font-mono">' + escapeHtml(found.password) + '</span></div>';
+                            }
+                            openOverlay('modal-account-view');
+                        }
+                    }
+                });
+
+                OVERLAY_IDS.forEach(function (id) {
+                    var overlay = document.getElementById(id);
+                    if (!overlay) return;
+                    overlay.addEventListener('click', function (e) {
+                        if (e.target === overlay) closeOverlay(id);
+                    });
+                });
+
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') closeOverlay(null);
+                });
+            }
+
+            function forceSectionsVisible() {
+                var app = document.getElementById('app');
+                if (app) {
+                    app.style.display = 'block';
+                    app.style.visibility = 'visible';
+                    app.style.opacity = '1';
+                }
+                var bagsSection = document.getElementById('blind-bags-section');
+                if (bagsSection) {
+                    bagsSection.classList.remove('hidden');
+                    bagsSection.style.display = 'block';
+                    bagsSection.style.visibility = 'visible';
+                    bagsSection.style.opacity = '1';
+                }
+                var bagGrid = document.getElementById('bag-grid');
+                if (bagGrid) {
+                    bagGrid.classList.remove('hidden');
+                    bagGrid.style.display = 'grid';
+                    bagGrid.style.visibility = 'visible';
+                    bagGrid.style.opacity = '1';
+                }
+                var ordersSection = document.getElementById('purchase-list-section');
+                if (ordersSection) {
+                    ordersSection.classList.remove('hidden');
+                    ordersSection.style.display = 'block';
+                    ordersSection.style.visibility = 'visible';
+                    ordersSection.style.opacity = '1';
+                }
+            }
+
+            function runSelfCheck() {
+                closeOverlay(null, true);
+                setMenuOpen(false);
+                forceSectionsVisible();
+                ensureBagStock();
+                renderBags();
+                renderOrdersTable();
+
+                var grid = document.getElementById('bag-grid');
+                var tbody = document.getElementById('orders-tbody');
+                if (grid && grid.querySelectorAll('[data-bag-id]').length !== 10) {
+                    renderBags();
+                }
+                if (tbody && tbody.querySelectorAll('tr').length < 1) {
+                    renderOrdersTable();
+                }
+
+                var statusEl = document.getElementById('self-check-status');
+                if (statusEl) {
+                    var bagsOk = Boolean(grid && grid.querySelectorAll('[data-bag-id]').length === 10);
+                    var ordersOk = Boolean(tbody && tbody.querySelectorAll('tr').length >= 1);
+                    var overlaysClosed = OVERLAY_IDS.every(function (id) {
+                        var el = document.getElementById(id);
+                        return el && el.classList.contains('is-closed');
+                    });
+                    statusEl.textContent = (bagsOk && ordersOk && overlaysClosed)
+                        ? 'Tự kiểm tra OK • 10 túi • Bảng mua OK • Overlay đóng'
+                        : 'Cảnh báo kiểm tra giao diện';
+                }
+            }
+
+            // Immediate bootstrap
+            loadAccountsMirrored();
+            ensureBagStock();
+            resetBag1KeepCredentials();
+            ensurePopCardsPool();
+            forceSectionsVisible();
+            renderBags();
+            renderOrdersTable();
+
+            document.addEventListener('DOMContentLoaded', function () {
+                closeOverlay(null, true);
+                setMenuOpen(false);
+                loadAccountsMirrored();
+                ensureBagStock();
+                resetBag1KeepCredentials();
+                ensurePopCardsPool();
+                bindEvents();
+                renderHeaderAndMenu();
+                forceSectionsVisible();
+                renderBags();
+                renderOrdersTable();
+                runSelfCheck();
+            });
+
+            window.addEventListener('load', runSelfCheck);
+        })();
+    </script>
+</body>
+</html>
